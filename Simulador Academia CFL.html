@@ -1,0 +1,381 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Simulador Academia CFL</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Literata:opsz,wght@7..72,600;7..72,700&display=swap">
+<style>
+/* Columna única tipo hoja de evaluación; color propio por tema */
+:root{--bg:#f2f4f8;--card:#fff;--fg:#17213a;--mut:#56617a;--line:#d5dbe7;--acc:#2743a6;--on-acc:#fff;--soft:#e8ecfa;
+--ok:#12704a;--oks:#e2f4ea;--bad:#b02a37;--bads:#fcebec;--warn:#7a5200;--warns:#fff3d6;
+--t1:#2743a6;--t2:#8a5a00;--t3:#0b6e6e;--t4:#84308c;
+--head:'Literata',Georgia,serif;--body:'Figtree',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1422;--card:#19202f;--fg:#e8ecf6;--mut:#a3adc4;--line:#323c54;--acc:#9db1ff;--on-acc:#0f1730;--soft:#26304f;--ok:#6fd6a6;--oks:#14342a;--bad:#ff9aa2;--bads:#3d1e26;--warn:#f2cb6d;--warns:#372d14;--t1:#9db1ff;--t2:#e8b75a;--t3:#5fd0cc;--t4:#e09ae8;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1422;--card:#19202f;--fg:#e8ecf6;--mut:#a3adc4;--line:#323c54;--acc:#9db1ff;--on-acc:#0f1730;--soft:#26304f;--ok:#6fd6a6;--oks:#14342a;--bad:#ff9aa2;--bads:#3d1e26;--warn:#f2cb6d;--warns:#372d14;--t1:#9db1ff;--t2:#e8b75a;--t3:#5fd0cc;--t4:#e09ae8;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--body)}
+#root{max-width:780px;margin:0 auto;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{display:flex;flex-direction:column;gap:22px}
+h1,h2,h3{font-family:var(--head);margin:0;line-height:1.3;text-wrap:balance}
+h1{font-size:clamp(1.7rem,6vw,2.4rem)} h2{font-size:1.2rem} h3{font-size:1.02rem}
+p{margin:0}
+section{display:flex;flex-direction:column;gap:12px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.t1{--tc:var(--t1)}.t2{--tc:var(--t2)}.t3{--tc:var(--t3)}.t4{--tc:var(--t4)}
+.hero{border-bottom:3px double var(--line);padding-bottom:18px}
+.kicker{text-transform:uppercase;letter-spacing:.12em;font-weight:700;font-size:.78rem;color:var(--acc)}
+.lead,.sub,.hint{color:var(--mut)} .lead{margin-top:6px;max-width:60ch} .hint{font-size:.88rem;text-align:center}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.choice,.topic{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:14px 16px;text-align:left;cursor:pointer}
+.choice{display:flex;flex-direction:column;gap:4px;align-content:flex-start}
+.choice span{color:var(--mut);font-size:.9rem}
+.choice.on{border-color:var(--acc);background:var(--soft)}
+.topic{display:flex;gap:12px;align-items:center;font-weight:600}
+.topic small{display:block;color:var(--tc);font-weight:700;font-size:.78rem}
+.topic.on{border-color:var(--tc)}
+.topic input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{flex:1 1 70px;min-height:48px;background:var(--card);border:2px solid var(--line);border-radius:10px;font-weight:700;padding:6px 10px}
+.seg button.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.btn{min-height:50px;padding:10px 18px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-weight:700}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.btn.big{min-height:58px;font-size:1.08rem}
+.btn.finish{border-color:var(--acc);color:var(--acc)}
+.btn.danger{border-color:var(--bad);color:var(--bad)}
+.resume,.confirm{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--warns);color:var(--warn);border-radius:10px;padding:14px 16px;font-weight:600}
+.resume .btn,.confirm .btn{color:var(--fg)} .confirm .btn.danger{color:var(--bad)}
+.confirm div{display:flex;flex-wrap:wrap;gap:8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.link{background:none;border:0;padding:10px 0;min-height:44px;color:var(--acc);font-weight:700}
+.badge{background:var(--soft);border-radius:99px;padding:5px 14px;font-weight:700;font-size:.85rem}
+.progress{display:flex;flex-direction:column;gap:8px}
+.progress>div:first-child,.trow>div:first-child{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
+.progress span{color:var(--mut);font-variant-numeric:tabular-nums}
+.bar{height:9px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--tc,var(--acc));transition:width .25s}
+.card{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--tc);border-radius:12px;padding:clamp(16px,4vw,28px);display:flex;flex-direction:column;gap:18px}
+.card h2{font-weight:600;font-size:clamp(1.12rem,3.6vw,1.34rem)}
+.meta{color:var(--mut);font-size:.84rem;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.chip{color:var(--tc);border:1.5px solid var(--tc);border-radius:6px;padding:0 8px;font-weight:700}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;text-align:left;min-height:62px;padding:12px 14px;background:var(--card);border:2px solid var(--line);border-radius:10px}
+.opt b{flex:none;width:36px;height:36px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}
+.opt span{flex:1 1 0;min-width:0}
+.opt em{flex-basis:100%;padding-left:50px;font-style:normal;font-weight:700;font-size:.85rem}
+@media (hover:hover){.opt:not([aria-disabled="true"]):hover,.choice:hover,.btn:not(:disabled):hover{border-color:var(--acc)}}
+.opt.sel{border-color:var(--acc);background:var(--soft)} .opt.sel b{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.opt.ok{border-color:var(--ok);background:var(--oks)} .opt.ok em{color:var(--ok)}
+.opt.bad{border-color:var(--bad);background:var(--bads)} .opt.bad em{color:var(--bad)}
+.opt[aria-disabled="true"]{cursor:default}
+.feedback{border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.feedback.ok{background:var(--oks)} .feedback.ok strong{color:var(--ok)}
+.feedback.bad{background:var(--bads)} .feedback.bad strong{color:var(--bad)}
+.nota{background:var(--warns);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:.9rem}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nav .finish{grid-column:1/-1}
+.map summary{cursor:pointer;font-weight:700;min-height:44px;align-content:center}
+.map div{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:7px;padding-top:6px}
+.map button{height:44px;border-radius:8px;border:2px solid var(--line);background:var(--card);font-weight:700;font-variant-numeric:tabular-nums}
+.map .done{background:var(--soft);border-color:var(--acc)} .map .ok{background:var(--oks);border-color:var(--ok)} .map .bad{background:var(--bads);border-color:var(--bad)}
+.map .cur{outline:3px solid var(--fg);outline-offset:1px}
+.score{flex-direction:row;flex-wrap:wrap;align-items:center;gap:24px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px}
+.ring{width:136px;height:136px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;flex:none}
+.ring div{width:108px;height:108px;border-radius:50%;background:var(--card);display:grid;place-items:center;font:700 1.9rem var(--head)}
+.grade{font-size:1.15rem;margin:4px 0} .grade b{font-size:1.5rem}
+.actions{display:flex;flex-wrap:wrap;gap:10px} .actions .btn{flex:1 1 230px}
+.trow{display:flex;flex-direction:column;gap:6px;font-weight:600;font-variant-numeric:tabular-nums}
+.review ul{list-style:none;margin:8px 0 0;padding:0}
+.review li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.rev{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:9px}
+.state{font-weight:700} .rev.ok .state,.right{color:var(--ok)} .rev.bad .state,.yours{color:var(--bad)}
+.right{font-weight:700} .exp{color:var(--mut)}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}.nav .btn{padding:10px 8px}}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style><div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script>
+const TOPICS = [
+  {id:1, name:"Jesús nuestro Sumo Sacerdote"},
+  {id:2, name:"Lealtad y Honra"},
+  {id:3, name:"Visión y Práctica Celular"},
+  {id:4, name:"Alabanza y Adoración"}
+];
+// [tema, clase, tipo(M,C,A), enunciado, CORRECTA, distractor, distractor, distractor, explicación, nota?]
+const RAW = [
+// ───── TEMA 1
+[1,"1","C","Según la Clase 1, ¿cuál de estas afirmaciones describe a Jesús como nuestro Sumo Sacerdote?","Te representa y se compadece de nuestras debilidades","Te exige representarte por tus propias fuerzas","Observa tus debilidades sin compadecerse","Ofrece una salvación solo temporal","La Clase 1 dice que Jesús te representa, da gracia eterna, se compadece de nuestras debilidades y da salvación eterna."],
+[1,"1","M","¿Qué clase de salvación se menciona en la lista de la Clase 1 sobre nuestro Sumo Sacerdote?","Salvación eterna","Salvación temporal","Salvación anual","Salvación condicionada a nuestras fuerzas","El cuarto punto de la Clase 1 es «Salvación eterna»."],
+[1,"1","M","¿Qué característica del sacerdocio se relaciona con Hebreos 7:24?","Es un sacerdocio inmutable","Es un sacerdocio temporal","Es un sacerdocio que se hereda cada año","Es un sacerdocio compartido por turnos","Los apuntes anotan: «Heb 7:24 Sacerdocio inmutable»."],
+[1,"1","A","Un hermano siente que nadie pide por él delante de Dios. Según la Clase 1, ¿qué verdad sobre el Sumo Sacerdote le recordarías?","Jesús intercede por ti","Debes lograr tu propia intercesión con méritos","La intercesión terminó con el Antiguo Testamento","Jesús solo intercede por quienes no tienen debilidades","Junto a Heb 7:24 los apuntes señalan: «Intercede por ti»."],
+[1,"2","M","Según la Clase 2, ¿para qué fuimos creados?","Para ser llenos de Dios","Para ser autosuficientes","Para buscar gloria humana","Para depender de nuestras fuerzas","La Clase 2 comienza: «Fuimos creados para ser llenos de Dios»."],
+[1,"2","M","Completa Hebreos 4:14 como aparece en los apuntes: «Por tanto teniendo un gran sumo sacerdote, que traspasó los cielos, …»","retengamos nuestra profesión","busquemos nuestra propia gloria","descansemos de toda obra","ofrezcamos nuevos sacrificios","El texto citado termina: «retengamos nuestra profesión»."],
+[1,"2","M","¿Qué cita acompaña el principio «Nos representa delante de Dios»?","Hebreos 5:1","Hebreos 13:15","Romanos 13:1","Colosenses 3:23","El segundo principio de la Clase 2 es: «Nos representa delante de Dios. Heb 5:1»."],
+[1,"2","C","¿Con qué concepto relacionan los apuntes el principio «Nos hace aceptos ante Dios»?","Gracia eterna","Auto exaltación","Prestar cuentas","Júbilo","El tercer principio es: «Nos hace aceptos ante Dios (Gracia eterna)»."],
+[1,"2","M","¿Qué cita se asocia con el beneficio «Nos da gracia eterna»?","Éxodo 28:38","Génesis 1:28","Salmo 63:4","Eclesiastés 4:12","Beneficio A: «Nos da gracia eterna. Ex 28:38»."],
+[1,"2","C","Respecto a la gracia eterna, ¿qué mira Dios según los apuntes?","Los pensamientos y la santidad de Cristo","Nuestros pensamientos antes que los de Cristo","La cantidad de nuestras obras","Nuestra posición y nuestro cargo","«Dios no mira tus pensamientos sino los de Cristo, la santidad de Jesús»."],
+[1,"2","C","¿Qué ejemplo usan los apuntes para mostrar que la obra de Dios no puede hacerse solo en nuestras fuerzas?","El llamado de Abram aun con una esposa estéril","La muerte de Abner a manos de Joas","El engaño de Ananías y Safira","La auto exaltación de Lucifer","«La obra de Dios no puede ser hecha solo en nuestras fuerzas. Como llamó a Abram aún con una esposa estéril»."],
+[1,"2","C","Según los apuntes, ¿cómo somos en nuestras fuerzas y cómo somos en Cristo?","En nuestras fuerzas, como leprosos impuros; en Cristo, puros por su pureza","En nuestras fuerzas, puros; en Cristo, aún impuros","En nuestras fuerzas, aceptos; en Cristo, a prueba","En ambos casos somos puros por nuestro esfuerzo","«En nuestras fuerzas somos como leprosos impuros totalmente, mas en Cristo somos puros por la pureza de Él»."],
+[1,"2","A","Una creyente dice: «Como todavía soy débil, ya no soy templo del Espíritu Santo». Según Hebreos 4:15 y los apuntes, ¿qué responderías?","Aunque somos débiles, seguimos siendo templo del E.S., y Él se compadece de nosotros","Tiene razón: la debilidad anula esa condición","Recuperará esa condición cuando ya no tenga debilidades","Solo los líderes siguen siendo templo cuando son débiles","Beneficio B: «Se compadece de nosotros. Heb 4:15. Aunque somos débiles seguimos siendo templo del E.S.»."],
+[1,"3 y 4","M","¿Cuál es la primera forma de cooperar con Dios que mencionan las Clases 3 y 4?","Hablar la palabra de Dios","Actuar de forma independiente","Exaltarse a uno mismo","Esperar sin hacer nada","La lista de cooperación es: hablar la palabra, alabanza y adoración, la oración y el diezmo."],
+[1,"3 y 4","C","¿Cuál de las siguientes NO aparece en la lista de formas de cooperar con Dios de las Clases 3 y 4?","El rompehielo","La oración","La alabanza y adoración","El diezmo","Las cuatro formas son: hablar la palabra de Dios, alabanza y adoración, oración y diezmo. El rompehielo es parte de la célula (Tema 3)."],
+[1,"3 y 4","M","¿Qué cita expresa «Llama las cosas que no son como si fuesen»?","Romanos 4:17","Romanos 13:2","2 Corintios 9:6","Lucas 8:17","Los apuntes anotan: «Rom 4:17 Llama las cosas que no son como si fuesen»."],
+[1,"3 y 4","A","Un discípulo quiere cooperar con Dios «hablando su palabra». ¿Qué par de citas de los apuntes respalda esa práctica?","2 Corintios 4:13 y Romanos 4:17","Hebreos 13:15 y Salmo 63:4","Génesis 1:28 y Mateo 5:46","Eclesiastés 4:12 y Juan 12:5","Bajo «Hablar la palabra de Dios» aparecen 2 Cor 4:13 y Rom 4:17."],
+[1,"3 y 4","M","¿Qué cita se vincula con la alabanza y adoración como forma de cooperar con Dios?","Hebreos 13:15","Hebreos 5:1","Hebreos 7:24","Hebreos 4:15","En las Clases 3 y 4: «Alabanza y adoración Heb 13:15»."],
+[1,"3 y 4","M","Según los apuntes, ¿qué término corresponde a «diezmo»?","MA’ASER","ASER","Júbilo","Rompehielo","Los apuntes indican: «Diezmo = MA’ASER; Riqueza = ASER»."],
+[1,"3 y 4","M","¿Qué significa ASER según los apuntes?","Riqueza","Diezmo","Oración","Sumisión","«Diezmo = MA’ASER; Riqueza = ASER»."],
+[1,"3 y 4","M","¿Qué grupo de citas aparece en los apuntes al tratar el diezmo?","Génesis 14:18-19; Hebreos 6:19-20 y 7:1-9","Génesis 1:28; Mateo 5:46-48","Hechos 2:46; 16:12; 20:20","Romanos 13:1-2; Marcos 9:35","Bajo el punto del diezmo se anotan Gn 14:18-19 y Heb 6:19-20; 7:1-9."],
+[1,"3 y 4","C","Según los apuntes, ¿qué haces en el mundo espiritual cuando diezmas?","Declaras que eres bendecido","Declaras que eres independiente","Compras la gracia eterna","Obtienes un cargo remunerado","«Cuando diezmas declaras en el mundo espiritual que eres bendecido»."],
+[1,"3 y 4","A","Alguien quiere experimentar abundancia. De acuerdo con 2 Corintios 9:6 en los apuntes, ¿qué debe hacer?","Sembrar generosamente y con alegría","Sembrar poco y con cautela","Esperar a tener abundancia para sembrar","Sembrar generosamente, aunque sea de mala gana","«2 Cor 9:6: Si quieres experimentar abundancia, siembra generosamente y con alegría»."],
+[1,"3 y 4","C","Completa la enseñanza: «Dios resiste al soberbio y …»","da gracia al humilde","exalta al independiente","ignora al que siembra","premia al que se exalta","Las Clases 3 y 4 cierran: «Dios resiste al soberbio y da gracia al humilde, así que sé humilde»."],
+
+[1,"3 y 4","M","¿Qué frase encabeza las Clases 3 y 4 del Tema 1, junto a «Cooperar con Dios»?","Somos enriquecidos","Somos independientes","Somos espectadores","Somos autosuficientes","Las Clases 3 y 4 se titulan «Somos Enrriquecidos» y «Cooperar con Dios»."],
+
+// ───── TEMA 2
+[2,"1","C","¿Por qué debemos lealtad y honra a nuestras autoridades, según la Clase 1?","Porque hemos sido puestos por Dios","Porque ocupan un puesto remunerado","Porque nunca enfrentan circunstancias difíciles","Porque así se obtiene gloria humana","La Clase 1 dice: «A nuestras autoridades, ya que hemos sido puestos por Dios»."],
+[2,"1","M","¿Qué cita exhorta: «Manténganse firmes, progresando en la obra de Dios»?","1 Corintios 15:58","2 Corintios 9:6","1 Corintios 4:13","Colosenses 3:23","La Clase 1 anota: «1 Cor 15:58 Manténganse firmes, progresando en la obra de Dios»."],
+[2,"1","A","Un líder joven piensa que su conducta solo le afecta a él. ¿Qué frase de la Clase 1 corrige esa idea?","«Lideras una futura generación»","«Se aprende del liderazgo»","«Las dificultades pasan»","«Una sola idea»","La Clase 1 recuerda: «Lideras una futura generación»."],
+[2,"1","C","¿Cuál de estos NO es un síntoma de deslealtad mencionado en la Clase 1?","Desanimarse fácilmente","Volverse independiente","No ser transparente","Tener un corazón contrario e indiferente al liderazgo","Los tres síntomas son: independencia, falta de transparencia y corazón contrario e indiferente al liderazgo. «No se desanima fácil» pertenece al vencedor (Tema 3)."],
+[2,"1","M","¿Qué síntoma de deslealtad ilustran los apuntes con la muerte de Abner sin el consentimiento de David?","Volverse independiente","No ser transparente","Tener un corazón indiferente","Buscar gloria humana","«A veces pasa que nos volvemos independientes. Joas matando a Abner sin consentimiento de David».","Tus apuntes dicen «Joas», pero en el relato bíblico (2 Samuel 3) quien mata a Abner es Joab. Confírmalo con tu maestro."],
+[2,"1","M","¿Qué ejemplo bíblico se usa para la falta de transparencia?","Ananías y Safira (Hechos 5)","Abram y su esposa (Génesis)","Joas y Abner","Lucifer (auto exaltación)","«No es transparente. Hech 5. Ananías y Safira»."],
+[2,"1","M","¿Qué cita acompaña el síntoma «Tiene un corazón contrario e indiferente al liderazgo»?","Juan 12:5-6","Lucas 8:17","Marcos 9:35","Romanos 4:17","El tercer síntoma se anota con Jn 12:5-6."],
+[2,"1","A","Un servidor organiza una actividad importante sin consultar ni pedir permiso a su líder. ¿Qué síntoma de deslealtad refleja principalmente?","Independencia","Falta de perdón","Clericalismo","Falta de conocimiento","Actuar sin consentimiento de la autoridad es el ejemplo que los apuntes dan de volverse independiente."],
+[2,"1","A","Una persona entrega una versión incompleta de los hechos a su líder para quedar bien. ¿Qué síntoma de deslealtad y qué ejemplo corresponden?","Falta de transparencia: Ananías y Safira","Independencia: Abram","Auto exaltación: Ananías y Safira","Falta de interés: Joas y Abner","La falta de transparencia se ilustra con Ananías y Safira (Hechos 5)."],
+[2,"2","M","¿Qué principio de lealtad se relaciona con Eclesiastés 4:12?","Unidad","No ocultar información","Sujeción a las autoridades","Auto exaltación","El primer principio de la Clase 2 es la Unidad, con Ec 4:12."],
+[2,"2","A","Dos líderes enfrentan la misma crisis. Según la explicación de la Unidad, ¿qué ocurre si la afrontan juntos?","El peso puede ser el mismo, pero la carga compartida ayuda a llevarla mejor","Las circunstancias desaparecen de inmediato","Cada uno debe cargar su parte sin ayuda","El peso aumenta porque dependen uno del otro","«El peso de las circunstancias que enfrentan puede ser el mismo, pero la carga compartida nos ayuda a llevarla mejor»."],
+[2,"2","M","Entre los principios de la lealtad, ¿qué se debe tener en el liderazgo?","Plena confianza","Una confianza parcial y a prueba","Indiferencia","Independencia","El segundo punto es «Plena confianza en el liderazgo».","El título de la Clase 2 dice «3 principios», pero tus apuntes enumeran 4: Unidad, Plena confianza, Sujeción y No ocultar información."],
+[2,"2","M","¿Qué cita respalda el estar sujeto a las autoridades superiores en la Clase 2?","Romanos 13:2","Eclesiastés 4:12","Lucas 8:17","Juan 12:5","«Está sujeto a las autoridades superiores. Rom 13:2»."],
+[2,"2","M","¿Qué principio de lealtad se acompaña de Lucas 8:17?","No oculta información","Unidad","Plena confianza en el liderazgo","Sujeción a las autoridades","«No oculta información. Lc 8:17»."],
+[2,"2","A","Un discípulo se entera de un problema serio en su célula. ¿Qué actitud cumple el principio asociado a Lucas 8:17?","No ocultar la información a su liderazgo","Guardarla para resolverla a solas","Contarla solo cuando ya no tenga remedio","Compartir solo la parte que lo favorece","El principio de lealtad es «No oculta información»."],
+[2,"3","M","Según los apuntes, ¿cuál es el principio de Lucifer (anotado junto a Isai 41:12)?","La auto exaltación","La humillación","El servicio","La sumisión","«Principio de Lucifer es la auto exaltación».","Tus apuntes citan Isaías 41:12. El pasaje que suele asociarse con la caída de Lucifer es Isaías 14:12, así que conviene confirmarlo."],
+[2,"3","C","¿Cuál es la gran diferencia entre Lucifer y Jesucristo?","Lucifer se exaltó y Jesús se humilló","Lucifer se humilló y Jesús se exaltó","Lucifer servía y Jesús buscaba ser servido","Ambos se exaltaron, pero en momentos distintos","«El primero se exaltó y Jesús se humilló. El principio de Jesús es humillarse»."],
+[2,"3","M","¿Qué cita enseña que quien quiera ser primero será el siervo de todos?","Marcos 9:35","Mateo 5:46","Romanos 13:1","Juan 12:6","«Marcos 9:35. Quien quiera ser primero será el siervo de todos»."],
+[2,"3","C","¿Cómo definen los apuntes el liderar?","Lavar los pies de las personas, servir para transformar sus vidas","Tener un puesto desde el cual ser servido","Destacar por encima del equipo","Tomar decisiones sin depender de nadie","«Liderar es lavar los pies de las personas, servir para transformar sus vidas»."],
+[2,"3","M","¿Qué contraste da título a la Clase 3 de Lealtad y Honra, junto a Romanos 13:1?","Autoridad vs. Rebelión","Células vs. Cultos","Encargo vs. Cargo","Alabanza vs. Adoración","La Clase 3 se titula «Autoridad vs Rebelión» y cita Rom 13:1."],
+[2,"3","A","Un líder recién nombrado exige que lo atiendan primero y resalta sus méritos. Según la Clase 3, ¿qué debe hacer para seguir el principio de Jesús?","Humillarse y servir a los demás","Reforzar su imagen ante el grupo","Delegar el servicio a los más nuevos","Esperar reconocimiento antes de servir","El principio de Jesús es humillarse; quien quiera ser primero será siervo de todos."],
+[2,"4","M","¿Cómo se define la sumisión en la Clase 4?","Actitud de someterse a otra voluntad sin cuestionamientos","Actitud de imponer la propia voluntad con respeto","Acuerdo que se cumple solo si uno está conforme","Capacidad de actuar sin consultar a nadie","«Sumisión: actitud de someterse a otra voluntad sin cuestionamientos»."],
+[2,"4","C","¿Cuál de estas características corresponde a la persona sumisa?","Escucha siempre la voz de su autoridad y la reconoce","Busca gloria humana para animar a su grupo","Guía a sus discípulos por un rumbo distinto","Escucha a su autoridad solo en reuniones","La Clase 4 dice: siempre escucha la voz de su autoridad, la reconoce, no busca gloria humana y lleva a sus discípulos al mismo rumbo."],
+[2,"4","A","Un líder de célula recibe una dirección de su autoridad. Según la Clase 4, ¿qué hace con sus discípulos?","Busca llevarlos al mismo rumbo","Les propone un rumbo propio","Deja que cada uno elija su rumbo","Los orienta para que reconozcan solo a él","Una característica de la sumisión: «Busca llevar a sus discípulos al mismo rumbo»."],
+[2,"4","A","Tras una enseñanza exitosa, felicitan mucho a un discípulo. ¿Qué actitud refleja sumisión?","No buscar gloria humana","Usar el elogio para independizarse","Pedir un reconocimiento público","Comparar su éxito con el de su líder","Entre las características de la sumisión: «No busca gloria humana»."],
+
+// ───── TEMA 3
+[3,"1","M","¿Cómo se define la visión en la Clase 1?","El lugar donde quieres llegar","El lugar de donde vienes","La reunión semanal en casa","El cargo que se desea ocupar","La Clase 1 abre: «Es el lugar donde quieres llegar»."],
+[3,"1","C","Además de aprender la Visión, ¿qué se plantea en la Clase 1?","Ser una iglesia de vencedores","Ser una iglesia de espectadores","Ser una iglesia sin reuniones en casa","Ser una iglesia centrada en entretener","Los puntos son: 1. Aprender la Visión; 2. Ser una iglesia de vencedores."],
+[3,"1","M","¿Quién es un vencedor según los apuntes?","Aquel que cumple el propósito de Dios","Aquel que nunca enfrenta batallas","Aquel que tiene un puesto remunerado","Aquel que solo busca la unción","«Vencedor: aquel que cumple el propósito de Dios»."],
+[3,"1","M","¿Qué cita presenta el propósito: crecer y multiplicar, sujetar y dominar?","Génesis 1:28","Génesis 14:18","Mateo 5:46","Éxodo 28:38","«Gn 1:28 Propósito: crecer y multiplicar; sujetar y dominar»."],
+[3,"1","C","¿Cuál de estas acciones NO forma parte del propósito anotado con Génesis 1:28?","Entretener","Multiplicar","Sujetar","Dominar","El propósito incluye crecer, multiplicar, sujetar y dominar."],
+[3,"1","M","¿Qué pasaje se anota bajo «Recompensa»?","Mateo 5:46-48","Marcos 9:35","Hechos 2:46","Salmo 63:4","En la Clase 1: «Recompensa: Mateo 5:46-48»."],
+[3,"1","C","¿Cuál es la diferencia entre un encargo y un cargo?","El encargo es voluntario y por servir; el cargo es un puesto remunerado","El encargo es remunerado; el cargo es voluntario","Ambos son puestos remunerados","El encargo es un título; el cargo se hace por pasión","«Encargo: voluntario y por servir (pasión). Cargo: puesto remunerado»."],
+[3,"1","A","Una hermana dirige el rompehielo sin pago, por pasión de servir. Según la Clase 1, ¿qué tiene?","Un encargo","Un cargo","Una recompensa salarial","Un puesto remunerado","El encargo es voluntario, por servir y con pasión."],
+[3,"1","C","¿Cuál de estas frases NO describe al vencedor?","Necesita ser entretenido para permanecer","No necesita ser mimado","No se desanima fácil","No se va en busca de algo mejor","El vencedor no necesita ser entretenido."],
+[3,"1","A","Un miembro solo asiste cuando busca experimentar la unción y nada más le interesa. ¿Qué característica del vencedor le falta?","No busca solo la unción","No necesita ser mimado","Prestar cuentas","Horario fijo","Entre las características del vencedor: «No busca sólo la unción»."],
+[3,"1","A","Ante una dificultad, un discípulo permanece, no abandona el ánimo y no se marcha a buscar «algo mejor». ¿Qué perfil muestra?","El de un vencedor","El de alguien desleal","El de quien necesita ser mimado","El de quien solo asiste","El vencedor no se desanima fácil y no se va en busca de algo mejor."],
+[3,"1","M","En las fases para pasar de miembro a ministro, ¿qué se debe comenzar a hacer?","Producir","Descansar","Exigir un cargo","Observar sin participar","La primera fase es «Debes comenzar a producir»."],
+[3,"1","M","¿Qué ejemplos acompañan la fase de comenzar a producir?","Estudios bíblicos, dinámicas y alabanzas","Cargos, sueldos y títulos","Reforma, política y clericalismo","Diezmo, siembra y riqueza","Los apuntes anotan: «Estudios bíblicos, dinámicas, alabanzas»."],
+[3,"1","C","¿Cuál de las siguientes forma parte del camino de miembro a ministro?","Asumir responsabilidades y pelear tus propias batallas","Esperar que otros peleen tus batallas","Evitar responsabilidades hasta tener un cargo","Dejar la predicación solo a otros","Las fases incluyen producir, asumir responsabilidades, pelear tus propias batallas y predicar."],
+[3,"2","C","Según las notas históricas de la Clase 2, ¿qué ocurrió con la iglesia antes de la reforma?","Se volvió algo político","Se volvió únicamente celular","Dejó por completo de celebrar cultos","Se centró en aprender de la gracia","La secuencia anotada es: clericalismo y reuniones en casa; luego la iglesia se vuelve algo político; luego la reforma."],
+[3,"2","M","¿Con qué se relaciona la etapa de la reforma en los apuntes?","Aprender de la gracia y conocer la Biblia","Establecer el clericalismo","Hacer de la iglesia algo político","Limitar las reuniones a 5 personas","«Luego la reforma, aprender de la gracia, conocer la Biblia»."],
+[3,"2","C","¿Qué afirman los apuntes sobre cada casa?","Es una extensión de la iglesia","Reemplaza por completo al culto","Es un lugar solo para el descanso","Es exclusiva para los líderes","«Cada casa es una extensión de la iglesia»; también se anota «crear hijos de Dios»."],
+[3,"2","M","¿Cómo define la Clase 2 a la célula?","Grupo de 5-15 personas que se reúnen en casas para aprender a ser familia y llevar más personas a Cristo","Grupo de más de 50 personas que se reúne en el templo","Grupo de líderes que se reúne una vez al año","Grupo de 15-30 personas que solo asiste a escuchar","La tabla define la célula como un grupo de 5-15 personas en casas, para aprender a ser familia y llevar más a Cristo."],
+[3,"2","M","¿Con qué frecuencia se reúne la célula y dónde?","Semanalmente, en casa","Mensualmente, en el templo","Diariamente, en la oficina","Cada quince días, en el templo","«Se reúne semanalmente en casa»."],
+[3,"2","C","Además de reunirse semanalmente, ¿qué dos acciones se anotan para la célula?","Adorar a Dios y edificar","Cobrar cargos y competir","Entretener y mimar","Politizar y reformar","La tabla de células incluye «Adorar a Dios» y «Edificar»."],
+[3,"2","C","¿Qué rasgo pertenece a las células y no a los cultos?","Las personas participan","Las personas solo asisten","Se aprende del liderazgo","La oración es congregacional","Células: relación, celebración, oración personal, se aprende de varios, se recibe discipulado y las personas participan."],
+[3,"2","C","Según la comparación, ¿qué caracteriza a los cultos?","Raíz, firmeza y oración congregacional","Relación, celebración y oración personal","Aprender de varios y participar","Grupos de 5 a 15 personas en casas","Cultos: raíz, firmeza, oración congregacional, se aprende del liderazgo, el objetivo es enseñar y las personas solo asisten."],
+[3,"2","M","En la tabla comparativa, ¿qué verbos se asignan a células y a cultos respectivamente?","Células: HACER; cultos: SER","Células: SER; cultos: HACER","Células: VER; cultos: OÍR","Células: DAR; cultos: RECIBIR","La tabla coloca HACER bajo Células y SER bajo Cultos."],
+[3,"2","M","¿Qué citas de Hechos aparecen en la columna de las células?","Hechos 2:46; 16:12; 20:20","Hechos 5:1; 12:5; 13:2","Hechos 1:28; 14:18; 15:58","Hechos 4:13; 4:17; 9:6","Bajo Células se anota «Hech 2:46; 16:12; 20:20»."],
+[3,"2","A","En una reunión, los asistentes conversan, aprenden unos de otros y reciben discipulado. Según la tabla, ¿a qué corresponde?","A una célula","A un culto","A la reforma","Al clericalismo","Aprender de varios, participar y recibir discipulado son rasgos de la célula."],
+[3,"2","C","¿Cuál de estos NO figura en la lista de compromisos de la Clase 2?","Remuneración","Amor incondicional","Disponibilidad","Prestar cuentas","Compromisos: amor incondicional, honestidad, transparencia, oración, disponibilidad y prestar cuentas."],
+[3,"2","A","Un integrante informa con regularidad a su líder cómo va en sus responsabilidades. ¿Qué compromiso practica?","Prestar cuentas","Rompehielo","Júbilo","Clericalismo","«Prestar cuentas» es uno de los compromisos de la célula."],
+[3,"3","M","¿Con qué inicia la bienvenida de la célula?","Con oración y presentación de los nuevos","Con las orientaciones","Con la comunión","Con la enseñanza de la Palabra","«Bienvenida: inicia con oración, presentar nuevos»; se anota además horario fijo."],
+[3,"3","A","Una célula empieza cada semana a una hora distinta. ¿Qué indicación de los apuntes sobre la bienvenida se está descuidando?","Tener un horario fijo","Usar una sola idea","No obligar","Valorar al equipo","Junto a la bienvenida se anota «horario fijo»."],
+[3,"3","C","¿Cuál es el propósito del rompehielo?","Producir un ambiente informal","Presentar la enseñanza principal","Dar las orientaciones finales","Evaluar a los asistentes","«Rompehielo: producir ambiente informal»."],
+[3,"3","M","¿Cuál es el orden de las partes numeradas de la célula?","Bienvenida, Rompehielo, Alabanza, Palabra, Orientaciones, Comunión","Rompehielo, Bienvenida, Palabra, Alabanza, Comunión, Orientaciones","Alabanza, Bienvenida, Rompehielo, Orientaciones, Palabra, Comunión","Bienvenida, Alabanza, Rompehielo, Comunión, Palabra, Orientaciones","La Clase 3 numera: 1 Bienvenida, 2 Rompehielo, 3 Alabanza, 4 La Palabra de Dios, 5 Orientaciones, 6 Comunión."],
+[3,"3","C","Al dirigir la alabanza en la célula, ¿qué se debe tener?","Criterio y sensibilidad, siendo un medio para que Dios se mueva","Rigidez para que todos hagan lo mismo","Independencia total del equipo","Improvisación sin mantener el control","«Alabanza: tener criterio y sensibilidad. Sé el medio por el cual Dios se mueva»."],
+[3,"3","A","Durante la alabanza, una persona no quiere levantar las manos. Según las indicaciones de la célula, ¿qué debe hacer quien dirige?","No obligarla y mantener el control de la reunión","Insistir delante de todos hasta que lo haga","Detener la célula hasta que participe","Abandonar la dirección sin apoyarse en nadie","Las indicaciones son: apóyate en tu equipo, mantén el control y no obligues."],
+[3,"3","C","¿Cuál de estos conjuntos describe cómo debe ser la Palabra en la célula?","Apasionada, práctica, dinámica y preparada","Extensa, teórica, improvisada y distante","Con muchas ideas, sin testimonios","Igual para todo público, sin ilustraciones","La Palabra debe ser apasionada, práctica, dinámica, con testimonios, envolvente, preparada, ilustrada y de una sola idea."],
+[3,"3","A","Un expositor prepara un mensaje con cinco temas distintos. ¿Qué recomendación de los apuntes le darías?","Centrarse en una sola idea","Agregar un sexto tema para completar","Quitar los testimonios y conservar los cinco temas","Dejar de prepararlo y hablar espontáneamente","Entre las características de la Palabra: «Una sola idea»."],
+[3,"3","A","La célula de hoy está formada por adolescentes. ¿Cómo debe ilustrarse la Palabra?","De acuerdo con ese público","Con los mismos ejemplos usados para cualquier grupo","Sin ninguna ilustración","Según el gusto personal del expositor","«Ilustrada, de acuerdo a tu público»."],
+[3,"3","A","Para la comunión, un líder propone una comida costosa con cuota obligatoria. ¿Qué indicación de los apuntes debe considerar?","Ver la posición económica de todos e involucrarlos","Invitar solo a quienes puedan pagar","Priorizar la calidad aunque algunos queden fuera","Dejar que el equipo no opine","En Comunión: involucra a todos, ve la posición económica de todos y valora a tu equipo."],
+
+[3,"2","M","Junto a la idea de que cada casa es una extensión de la iglesia, ¿qué se anota crear?","Hijos de Dios","Cargos remunerados","Cultos más extensos","Grupos políticos","Las notas de la Clase 2 dicen: «Cada casa es una extensión de la iglesia. Crear hijos de Dios»."],
+[3,"3","M","¿Qué anotación aparece entre el rompehielo y la alabanza en la descripción de la célula?","Entender el sentido espiritual","Cobrar una cuota","Cerrar con una sola idea","Presentar a los nuevos","Después de «Rompehielo: producir ambiente informal» se anota «Entender el sentido espiritual»."],
+// ───── TEMA 4
+[4,"1","M","¿Qué se busca agradar según la Clase 1 de Alabanza y Adoración?","El corazón de Dios","La opinión de la congregación","El gusto de los músicos","La gloria humana","La Clase 1 abre con «Agradar el corazón de Dios» y «Estilo de vida»."],
+[4,"1","C","¿Por qué alabamos a Dios según la Clase 1?","Por lo que es y por lo que ha hecho en nuestra vida","Solo por lo que esperamos recibir","Por costumbre de cada reunión","Para ser vistos por otros","«Alabamos por lo que es y por lo que ha hecho en nuestra vida»."],
+[4,"1","M","¿Qué es un fundamento para la alabanza?","La gratitud","El orgullo","La remuneración","La independencia","«La gratitud es un fundamento para la alabanza»."],
+[4,"1","C","¿Cuál es el fundamento de la adoración como estilo de vida?","La oración y la lectura de la Palabra","La música y el volumen","La asistencia ocasional","La habilidad para cantar","«El fundamento es la oración y la lectura de la Palabra»."],
+[4,"1","M","¿Qué expresión resume lo que es adorar en la Clase 1?","Es rendirte","Es destacar","Es entretenerte","Es exigir","La Clase 1 dice de la adoración: «Es rendirte»."],
+[4,"1","M","¿Dónde se forma la adoración según los apuntes?","En el discipulado","En el clericalismo","En un cargo remunerado","En el rompehielo","«Se forma en el discipulado»."],
+[4,"1","A","Alguien afirma: «Adoro a Dios los domingos durante las canciones y con eso basta». ¿Qué enseñanza corrige esta idea?","La adoración es un estilo de vida","La adoración es solo un momento del culto","La adoración depende de saber cantar","La adoración corresponde solo a los líderes","La Clase 1 presenta la adoración como estilo de vida, fundamentado en la oración y la Palabra."],
+[4,"2","C","¿Por qué adoramos a Dios según la Clase 2?","Porque lo merece","Porque así evitamos toda dificultad","Porque es un requisito para tener un cargo","Porque otros nos observan","«Adoramos a Dios porque lo merece»."],
+[4,"2","A","Un hermano atraviesa un momento muy difícil y no quiere alabar. ¿Qué recordatorio de la Clase 2 le compartirías?","Las dificultades pasan, pero la bondad de Dios permanece","La alabanza se reserva para tiempos sin problemas","Las dificultades permanecen y la bondad es pasajera","Debe esperar a resolverlas para adorar","«Recuerda que las dificultades pasan pero su bondad permanece»."],
+[4,"2","M","¿Qué cita de Isaías aparece en la Clase 2 de Alabanza y Adoración, antes de los impedimentos para alabar de corazón?","Isaías 29:13","Isaías 41:12","Isaías 6:8","Isaías 53:5","La Clase 2 anota «Is 29:13» antes de las cinco cosas que impiden alabar de corazón."],
+[4,"2","C","¿Cuál de estas NO está entre las cinco cosas que impiden alabar a Dios de corazón?","Falta de un cargo","Falta de perdón","Falta de conocimiento","La mala actitud","Los cinco impedimentos: falta de perdón, falta de conocimiento, falta de interés, pecados ocultos/orgullo y mala actitud."],
+[4,"2","A","Una persona sigue guardando rencor contra un compañero y le cuesta alabar. ¿Qué impedimento enfrenta?","Falta de perdón","Falta de conocimiento","Falta de interés","Falta de disponibilidad","La falta de perdón es el primer impedimento de la lista."],
+[4,"2","A","Alguien no alaba porque nunca ha aprendido por qué ni cómo hacerlo. ¿Qué impedimento describe mejor su caso?","Falta de conocimiento","Falta de perdón","Pecados ocultos","Mala actitud","La falta de conocimiento es uno de los cinco impedimentos."],
+[4,"2","C","¿Con qué se agrupan los pecados ocultos en la lista de impedimentos?","Con el orgullo","Con la gratitud","Con el júbilo","Con el discipulado","El cuarto impedimento es «Pecados ocultos / orgullo»."],
+[4,"2","A","Un asistente está presente durante la alabanza, pero le resulta indiferente y no desea involucrarse. ¿Qué impedimento se refleja principalmente?","Falta de interés","Falta de conocimiento","Falta de perdón","Falta de honestidad","La falta de interés es el tercer impedimento."],
+[4,"2","M","¿Cuál de estas es una manera de alabar a Dios con nuestra boca?","Con júbilo","Postrándonos","Alzando las manos","Arrodillándonos","Con la boca: júbilo, orando y leyendo la Palabra."],
+[4,"2","C","¿Qué dos prácticas se anotan junto al júbilo en la alabanza con la boca?","Orar y leer la Palabra","Postrarse y arrodillarse","Asistir y servir","Meditar y diezmar","Bajo «con nuestra boca»: júbilo, orando, leyendo la Palabra."],
+[4,"2","M","¿Qué salmo respalda alabar a Dios con nuestras manos?","Salmo 63:4","Salmo 23:1","Salmo 150:6","Salmo 91:1","«Con nuestras manos. Sal 63:4»."],
+[4,"2","C","¿Cuál de estas corresponde a alabar con el cuerpo?","Asistir a la casa de Dios, postrarnos y arrodillarnos","Guardar rencor en silencio","Observar sin participar desde casa","Buscar reconocimiento personal","Con el cuerpo: asistiendo a la casa de Dios, juntos en armonía, postrándonos y arrodillándonos."],
+[4,"2","A","La congregación se reúne en la casa de Dios y participa unida y en paz. Según los apuntes, ¿qué forma de alabar expresa «juntos en armonía»?","Alabar con el cuerpo","Alabar solo con la boca","El rompehielo","La falta de interés","«Juntos en armonía» aparece dentro de «Alabar con el cuerpo»."],
+[4,"3","M","¿Cuál es la forma «d)» de alabar a Dios, desarrollada en la Clase 3?","Con nuestra vida entera","Con nuestras finanzas únicamente","Con nuestros cargos","Con nuestro silencio","La Clase 3 continúa la lista: «d) Con nuestra vida entera»."],
+[4,"3","A","Un estudiante quiere alabar a Dios con su vida entera mientras trabaja. ¿Qué indicación asociada a Colosenses 3:23 debe seguir?","Hacer todo para Dios","Hacer lo mínimo hasta llegar al culto","Trabajar para obtener gloria humana","Separar su trabajo de su vida con Dios","«Haciendo todo para Dios. Col 3:23»."],
+[4,"3","C","Además de hacer todo para Dios, ¿qué incluye alabarle con la vida entera?","Meditar en el Señor","Buscar un puesto remunerado","Ocultar información","Evitar el discipulado","Con la vida entera: haciendo todo para Dios y meditando en el Señor."],
+[4,"3","C","¿Cuál de estas figura entre las «otras formas de alabar a Dios»?","Cantar con alegría, servirle y reconocerle","Cantar por obligación","Servir solo cuando hay pago","Reconocerse a uno mismo","Otras formas: cantando con alegría, cuando le servimos y por medio de reconocerle."],
+[4,"3","M","Según la Clase 3, ¿con qué debemos entrar a la casa de Dios?","Con acción de gracias","Con exigencias","Con indiferencia","Con auto exaltación","«¿Cómo entras a la casa de Dios? Entrad con acción de gracias»."]
+];
+const QUESTIONS = RAW.map((r,i)=>({id:i,tema:r[0],clase:r[1],tipo:{M:"Memoria",C:"Comprensión",A:"Aplicación"}[r[2]],q:r[3],opts:r.slice(4,8),exp:r[8],nota:r[9]||null}));
+const { useState, useEffect, useRef } = React;
+const KEY = "cfl-sim-v1";
+const L = "ABCD";
+const load = () => {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    return s && s.n === QUESTIONS.length && s.items ? s : null;
+  } catch (e) {
+    return null;
+  }
+};
+const shuffle = (a) => {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.random() * (i + 1) | 0;
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+function pick(temas, count) {
+  const pools = shuffle(temas).map((t) => shuffle(QUESTIONS.filter((q) => q.tema === t)));
+  const out = [];
+  while (out.length < count && pools.some((p) => p.length)) for (const p of pools) if (p.length && out.length < count) out.push(p.pop());
+  return shuffle(out);
+}
+const makeSession = (mode, qs) => ({
+  n: QUESTIONS.length,
+  mode,
+  i: 0,
+  done: false,
+  items: qs.map((q) => ({ id: q.id, order: shuffle([0, 1, 2, 3]), ans: null }))
+});
+const isOk = (it) => it.ans !== null && it.order[it.ans] === 0;
+const rightPos = (it) => it.order.indexOf(0);
+const topicName = (id) => TOPICS[id - 1].name;
+function Home({ onStart, saved, onResume }) {
+  const [mode, setMode] = useState("examen");
+  const [count, setCount] = useState(20);
+  const [temas, setTemas] = useState([1, 2, 3, 4]);
+  const avail = QUESTIONS.filter((q) => temas.includes(q.tema)).length;
+  const total = count === "all" ? avail : Math.min(count, avail);
+  const toggle = (t) => setTemas((s) => s.includes(t) ? s.filter((x) => x !== t) : [...s, t].sort());
+  return /* @__PURE__ */ React.createElement("main", { className: "home" }, /* @__PURE__ */ React.createElement("header", { className: "hero" }, /* @__PURE__ */ React.createElement("p", { className: "kicker" }, "Academia CFL"), /* @__PURE__ */ React.createElement("h1", null, "Simulador de examen"), /* @__PURE__ */ React.createElement("p", { className: "lead" }, QUESTIONS.length, " preguntas de memoria, comprensi\xF3n y aplicaci\xF3n, basadas en tus apuntes de los cuatro temas.")), saved && /* @__PURE__ */ React.createElement("div", { className: "resume" }, /* @__PURE__ */ React.createElement("span", null, "Tienes ", saved.mode === "examen" ? "un examen" : "una pr\xE1ctica", " sin terminar (", saved.items.filter((x) => x.ans !== null).length, " de ", saved.items.length, " respondidas)."), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: onResume }, "Continuar")), /* @__PURE__ */ React.createElement("section", null, /* @__PURE__ */ React.createElement("h2", null, "Modalidad"), /* @__PURE__ */ React.createElement("div", { className: "grid2" }, [
+    ["examen", "Modo examen", "Sin pistas. La nota y las respuestas aparecen al finalizar."],
+    ["estudio", "Modo estudio", "Una pregunta a la vez, con respuesta y explicaci\xF3n inmediata."]
+  ].map(([v, t, d]) => /* @__PURE__ */ React.createElement("button", { key: v, className: "choice" + (mode === v ? " on" : ""), "aria-pressed": mode === v, onClick: () => setMode(v) }, /* @__PURE__ */ React.createElement("strong", null, t), /* @__PURE__ */ React.createElement("span", null, d))))), /* @__PURE__ */ React.createElement("section", null, /* @__PURE__ */ React.createElement("h2", null, "Temas"), /* @__PURE__ */ React.createElement("div", { className: "grid2" }, TOPICS.map((t) => /* @__PURE__ */ React.createElement("label", { key: t.id, className: "topic t" + t.id + (temas.includes(t.id) ? " on" : "") }, /* @__PURE__ */ React.createElement("input", { id: "tema" + t.id, type: "checkbox", checked: temas.includes(t.id), onChange: () => toggle(t.id) }), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("small", null, "Tema ", t.id, " \xB7 ", QUESTIONS.filter((q) => q.tema === t.id).length, " preguntas"), t.name))))), /* @__PURE__ */ React.createElement("section", null, /* @__PURE__ */ React.createElement("h2", null, "Cantidad de preguntas"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, [10, 20, 30, "all"].map((c) => /* @__PURE__ */ React.createElement("button", { key: c, className: count === c ? "on" : "", "aria-pressed": count === c, onClick: () => setCount(c) }, c === "all" ? `Todas (${avail})` : c)))), /* @__PURE__ */ React.createElement("button", { className: "btn primary big", disabled: !temas.length, onClick: () => onStart(makeSession(mode, pick(temas, total))) }, temas.length ? `Comenzar ${mode === "examen" ? "examen" : "pr\xE1ctica"} \xB7 ${total} preguntas` : "Elige al menos un tema"), saved && /* @__PURE__ */ React.createElement("p", { className: "hint" }, "Al comenzar uno nuevo se reemplaza el que est\xE1 sin terminar."));
+}
+function Quiz({ s, set, onExit }) {
+  const [confirm, setConfirm] = useState(false);
+  const it = s.items[s.i], q = QUESTIONS[it.id], study = s.mode === "estudio";
+  const reveal = study && it.ans !== null;
+  const answered = s.items.filter((x) => x.ans !== null).length;
+  const missing = s.items.length - answered;
+  const last = s.i === s.items.length - 1;
+  const go = (i) => {
+    set({ ...s, i });
+    setConfirm(false);
+    window.scrollTo(0, 0);
+  };
+  const choose = (p) => {
+    if (reveal) return;
+    set({ ...s, items: s.items.map((x, k) => k === s.i ? { ...x, ans: p } : x) });
+  };
+  const finish = () => {
+    if (missing && !confirm) {
+      setConfirm(true);
+      return;
+    }
+    set({ ...s, done: true });
+    window.scrollTo(0, 0);
+  };
+  const h = useRef();
+  h.current = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const p = L.indexOf(e.key.toUpperCase());
+    if (e.key.length === 1 && p >= 0) choose(p);
+    else if (e.key === "ArrowRight" && !last) go(s.i + 1);
+    else if (e.key === "ArrowLeft" && s.i > 0) go(s.i - 1);
+  };
+  useEffect(() => {
+    const f = (e) => h.current(e);
+    addEventListener("keydown", f);
+    return () => removeEventListener("keydown", f);
+  }, []);
+  return /* @__PURE__ */ React.createElement("main", { className: "quiz" }, /* @__PURE__ */ React.createElement("div", { className: "top" }, /* @__PURE__ */ React.createElement("button", { className: "link", onClick: onExit }, "\u2190 Inicio"), /* @__PURE__ */ React.createElement("span", { className: "badge" }, study ? "Modo estudio" : "Modo examen")), /* @__PURE__ */ React.createElement("div", { className: "progress" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("strong", null, "Pregunta ", s.i + 1, " de ", s.items.length), /* @__PURE__ */ React.createElement("span", null, answered, " ", answered === 1 ? "respondida" : "respondidas", study ? ` \xB7 ${s.items.filter(isOk).length} correctas` : "")), /* @__PURE__ */ React.createElement("div", { className: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": s.items.length, "aria-valuenow": answered }, /* @__PURE__ */ React.createElement("i", { style: { width: 100 * answered / s.items.length + "%" } }))), /* @__PURE__ */ React.createElement("article", { className: "card t" + q.tema }, /* @__PURE__ */ React.createElement("p", { className: "meta" }, /* @__PURE__ */ React.createElement("span", { className: "chip" }, "Tema ", q.tema), topicName(q.tema), " \xB7 Clase ", q.clase, " \xB7 ", q.tipo), /* @__PURE__ */ React.createElement("h2", { id: "stem" }, q.q), /* @__PURE__ */ React.createElement("div", { className: "opts", role: "radiogroup", "aria-labelledby": "stem" }, it.order.map((o, p) => {
+    const sel = it.ans === p;
+    const st = reveal ? o === 0 ? " ok" : sel ? " bad" : "" : sel ? " sel" : "";
+    return /* @__PURE__ */ React.createElement("button", { key: it.id + "-" + p, role: "radio", "aria-checked": sel, "aria-disabled": reveal, className: "opt" + st, onClick: () => choose(p) }, /* @__PURE__ */ React.createElement("b", null, L[p]), /* @__PURE__ */ React.createElement("span", null, q.opts[o]), reveal && (o === 0 || sel) && /* @__PURE__ */ React.createElement("em", null, o === 0 ? "\u2713 Correcta" : "\u2717 Tu respuesta"));
+  })), /* @__PURE__ */ React.createElement("div", { "aria-live": "polite" }, reveal && /* @__PURE__ */ React.createElement("div", { className: "feedback " + (isOk(it) ? "ok" : "bad") }, /* @__PURE__ */ React.createElement("strong", null, isOk(it) ? "\xA1Correcto!" : `Incorrecto. La respuesta es la ${L[rightPos(it)]}.`), /* @__PURE__ */ React.createElement("p", null, q.exp), q.nota && /* @__PURE__ */ React.createElement("p", { className: "nota" }, q.nota)))), confirm && /* @__PURE__ */ React.createElement("div", { className: "confirm", role: "alert" }, /* @__PURE__ */ React.createElement("span", null, "Quedan ", missing, " sin responder. Si finalizas ahora, contar\xE1n como incorrectas."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => go(s.items.findIndex((x) => x.ans === null)) }, "Ir a la primera pendiente"), /* @__PURE__ */ React.createElement("button", { className: "btn danger", onClick: finish }, "Finalizar de todos modos"))), /* @__PURE__ */ React.createElement("nav", { className: "nav" }, /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: s.i === 0, onClick: () => go(s.i - 1) }, "\u2190 Pregunta anterior"), /* @__PURE__ */ React.createElement("button", { className: "btn primary", disabled: last, onClick: () => go(s.i + 1) }, "Siguiente pregunta \u2192"), /* @__PURE__ */ React.createElement("button", { className: "btn finish", onClick: finish }, study ? "Finalizar pr\xE1ctica" : "Finalizar examen")), /* @__PURE__ */ React.createElement("details", { className: "map", open: s.items.length <= 30 }, /* @__PURE__ */ React.createElement("summary", null, "Mapa de preguntas"), /* @__PURE__ */ React.createElement("div", null, s.items.map((x, k) => {
+    const c = study && x.ans !== null ? isOk(x) ? "ok" : "bad" : x.ans !== null ? "done" : "";
+    return /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        key: k,
+        className: c + (k === s.i ? " cur" : ""),
+        onClick: () => go(k),
+        "aria-label": `Pregunta ${k + 1}, ${x.ans === null ? "sin responder" : "respondida"}`
+      },
+      k + 1
+    );
+  }))));
+}
+const group = (items, key) => {
+  const m = {};
+  items.forEach((it) => {
+    const q = QUESTIONS[it.id], k = key(q);
+    m[k] = m[k] || { k, q, ok: 0, n: 0 };
+    m[k].n++;
+    if (isOk(it)) m[k].ok++;
+  });
+  return Object.values(m).map((g) => ({ ...g, pct: Math.round(100 * g.ok / g.n) }));
+};
+function Results({ s, onStart, onExit }) {
+  const n = s.items.length, ok = s.items.filter(isOk).length, blank = s.items.filter((x) => x.ans === null).length;
+  const pct = Math.round(100 * ok / n);
+  const wrong = s.items.filter((x) => !isOk(x));
+  const [filter, setFilter] = useState(wrong.length ? "bad" : "all");
+  const temas = group(s.items, (q) => q.tema).sort((a, b) => a.pct - b.pct || b.n - b.ok - (a.n - a.ok));
+  const clases = group(s.items, (q) => q.tema + "-" + q.clase).filter((g) => g.ok < g.n).sort((a, b) => a.pct - b.pct || b.n - b.ok - (a.n - a.ok)).slice(0, 5);
+  const hard = temas.filter((t) => t.pct < 100 && t.pct === temas[0].pct);
+  const list = s.items.map((it, k) => ({ it, k })).filter(({ it }) => filter === "all" || filter === "ok" === isOk(it));
+  return /* @__PURE__ */ React.createElement("main", { className: "results" }, /* @__PURE__ */ React.createElement("div", { className: "top" }, /* @__PURE__ */ React.createElement("button", { className: "link", onClick: onExit }, "\u2190 Inicio"), /* @__PURE__ */ React.createElement("span", { className: "badge" }, s.mode === "examen" ? "Resultado del examen" : "Resumen de la pr\xE1ctica")), /* @__PURE__ */ React.createElement("section", { className: "score" }, /* @__PURE__ */ React.createElement("div", { className: "ring", style: { "--p": pct } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("strong", null, pct, "%"))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h1", null, ok, " de ", n, " correctas"), /* @__PURE__ */ React.createElement("p", { className: "grade" }, "Nota: ", /* @__PURE__ */ React.createElement("b", null, (20 * ok / n).toFixed(1)), " / 20"), /* @__PURE__ */ React.createElement("p", null, n - ok - blank, " incorrectas \xB7 ", blank, " sin responder"))), /* @__PURE__ */ React.createElement("div", { className: "actions" }, wrong.length > 0 && /* @__PURE__ */ React.createElement("button", { className: "btn primary", onClick: () => onStart(makeSession("estudio", shuffle(wrong.map((x) => QUESTIONS[x.id])))) }, "Repasar mis ", wrong.length, " falladas"), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: onExit }, "Nuevo examen o pr\xE1ctica")), /* @__PURE__ */ React.createElement("section", null, /* @__PURE__ */ React.createElement("h2", null, "Rendimiento por tema"), /* @__PURE__ */ React.createElement("p", { className: "sub" }, hard.length ? `Mayor dificultad: ${hard.map((t) => `Tema ${t.k}, ${topicName(+t.k)}`).join("; ")}.` : "Respondiste todo correctamente en los temas evaluados."), temas.map((t) => /* @__PURE__ */ React.createElement("div", { key: t.k, className: "trow t" + t.k }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", null, "Tema ", t.k, ". ", topicName(+t.k)), /* @__PURE__ */ React.createElement("span", null, t.ok, "/", t.n, " \xB7 ", t.pct, "%")), /* @__PURE__ */ React.createElement("div", { className: "bar" }, /* @__PURE__ */ React.createElement("i", { style: { width: t.pct + "%" } })))), clases.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "review" }, /* @__PURE__ */ React.createElement("h3", null, "Clases para repasar primero"), /* @__PURE__ */ React.createElement("ul", null, clases.map((c) => /* @__PURE__ */ React.createElement("li", { key: c.k }, /* @__PURE__ */ React.createElement("span", null, "Tema ", c.q.tema, ", Clase ", c.q.clase), /* @__PURE__ */ React.createElement("span", null, c.n - c.ok, " ", c.n - c.ok === 1 ? "fallo" : "fallos", " de ", c.n)))))), /* @__PURE__ */ React.createElement("section", null, /* @__PURE__ */ React.createElement("h2", null, "Revisi\xF3n de respuestas"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, [["bad", `Incorrectas (${n - ok})`], ["ok", `Correctas (${ok})`], ["all", `Todas (${n})`]].map(([v, t]) => /* @__PURE__ */ React.createElement("button", { key: v, className: filter === v ? "on" : "", "aria-pressed": filter === v, onClick: () => setFilter(v) }, t))), !list.length && /* @__PURE__ */ React.createElement("p", { className: "sub" }, "No hay preguntas en este grupo."), list.map(({ it, k }) => {
+    const q = QUESTIONS[it.id], good = isOk(it);
+    return /* @__PURE__ */ React.createElement("article", { key: k, className: "rev " + (good ? "ok" : "bad") }, /* @__PURE__ */ React.createElement("p", { className: "meta" }, /* @__PURE__ */ React.createElement("span", { className: "state" }, good ? "\u2713 Correcta" : it.ans === null ? "\u25CB Sin responder" : "\u2717 Incorrecta"), "Pregunta ", k + 1, " \xB7 Tema ", q.tema, ", Clase ", q.clase), /* @__PURE__ */ React.createElement("h3", null, q.q), !good && it.ans !== null && /* @__PURE__ */ React.createElement("p", { className: "yours" }, "Tu respuesta: ", L[it.ans], ". ", q.opts[it.order[it.ans]]), /* @__PURE__ */ React.createElement("p", { className: "right" }, "Respuesta correcta: ", L[rightPos(it)], ". ", q.opts[0]), /* @__PURE__ */ React.createElement("p", { className: "exp" }, q.exp), q.nota && /* @__PURE__ */ React.createElement("p", { className: "nota" }, q.nota));
+  })));
+}
+function App() {
+  const [saved, setSaved] = useState(load);
+  const [view, setView] = useState(() => saved && saved.done ? "session" : "home");
+  useEffect(() => {
+    try {
+      saved ? localStorage.setItem(KEY, JSON.stringify(saved)) : localStorage.removeItem(KEY);
+    } catch (e) {
+    }
+  }, [saved]);
+  const start = (x) => {
+    setSaved(x);
+    setView("session");
+    window.scrollTo(0, 0);
+  };
+  const exit = () => {
+    if (saved && saved.done) setSaved(null);
+    setView("home");
+    window.scrollTo(0, 0);
+  };
+  if (view === "home" || !saved) return /* @__PURE__ */ React.createElement(Home, { onStart: start, saved: saved && !saved.done ? saved : null, onResume: () => setView("session") });
+  return saved.done ? /* @__PURE__ */ React.createElement(Results, { key: "r", s: saved, onStart: start, onExit: exit }) : /* @__PURE__ */ React.createElement(Quiz, { key: saved.items.map((x) => x.id).join(), s: saved, set: setSaved, onExit: exit });
+}
+ReactDOM.createRoot(document.getElementById("root")).render(/* @__PURE__ */ React.createElement(App, null));
+</script>
+
+</body></html>
